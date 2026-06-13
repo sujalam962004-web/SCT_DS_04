@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Traffic Accident Analysis Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:ital,wght@0,300;0,400;0,600;0,700;1,300&family=Barlow+Condensed:wght@400;600;700&display=swap');
+
+:root {
+  --bg:        #f5f0e8;
+  --surface:   #ffffff;
+  --surface2:  #faf7f2;
+  --border:    #e2d9cc;
+  --ink:       #1a1410;
+  --ink2:      #4a3f35;
+  --muted:     #9c8e82;
+  --accent:    #c0392b;
+  --amber:     #d97706;
+  --teal:      #0f766e;
+  --blue:      #1d4ed8;
+  --night:     #1e293b;
+  --rad:       8px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Barlow', sans-serif;
+  font-weight: 300;
+  line-height: 1.5;
+}
+
+/* ─── HEADER ─── */
+header {
+  background: var(--night);
+  color: #fff;
+  padding: 0;
+  overflow: hidden;
+  position: relative;
+}
+.header-inner {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 48px 48px 40px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 32px;
+}
+.header-tag {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: #f97316;
+  margin-bottom: 10px;
+}
+header h1 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(42px, 6vw, 80px);
+  line-height: .92;
+  letter-spacing: 1px;
+  color: #fff;
+}
+header h1 em {
+  color: #f97316;
+  font-style: normal;
+}
+.header-sub {
+  margin-top: 14px;
+  font-size: 13px;
+  color: #94a3b8;
+  font-weight: 400;
+  letter-spacing: .3px;
+}
+.header-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: right;
+}
+.hstat-val {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 44px;
+  color: #f97316;
+  line-height: 1;
+}
+.hstat-label {
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+/* diagonal stripe decoration */
+header::after {
+  content: '';
+  position: absolute;
+  right: -60px; top: 0; bottom: 0;
+  width: 120px;
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent 0px,
+    transparent 6px,
+    rgba(249,115,22,.08) 6px,
+    rgba(249,115,22,.08) 12px
+  );
+  pointer-events: none;
+}
+
+/* ─── NAV TABS ─── */
+.tabs {
+  background: var(--night);
+  border-bottom: 2px solid #f97316;
+}
+.tabs-inner {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 48px;
+  display: flex;
+  gap: 0;
+}
+.tab {
+  padding: 14px 24px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 13px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #64748b;
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -2px;
+  transition: color .2s, border-color .2s;
+  user-select: none;
+}
+.tab:hover { color: #cbd5e1; }
+.tab.active { color: #f97316; border-bottom-color: #f97316; }
+
+/* ─── MAIN ─── */
+main {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 40px 48px 80px;
+}
+
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* ─── SECTION LABEL ─── */
+.sec-label {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 48px 0 20px;
+  display: flex; align-items: center; gap: 14px;
+}
+.sec-label::after {
+  content: ''; flex: 1;
+  height: 1px; background: var(--border);
+}
+
+/* ─── KPI ROW ─── */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  margin-bottom: 8px;
+}
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--rad);
+  padding: 22px 22px 18px;
+  position: relative;
+  overflow: hidden;
+}
+.kpi::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 3px;
+}
+.kpi.red::before    { background: var(--accent); }
+.kpi.amber::before  { background: var(--amber); }
+.kpi.teal::before   { background: var(--teal); }
+.kpi.blue::before   { background: var(--blue); }
+.kpi.night::before  { background: var(--night); }
+.kpi-label {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 10px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.kpi-value {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 36px;
+  line-height: 1;
+  color: var(--ink);
+}
+.kpi-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+/* ─── GRID LAYOUTS ─── */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+.grid-32 { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+.grid-23 { display: grid; grid-template-columns: 1fr 2fr; gap: 20px; }
+@media(max-width: 960px) {
+  .grid-2,.grid-3,.grid-32,.grid-23 { grid-template-columns: 1fr; }
+  main { padding: 24px; }
+  .header-inner { grid-template-columns: 1fr; }
+  .header-stats { text-align: left; flex-direction: row; gap: 24px; }
+}
+
+/* ─── CARD ─── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--rad);
+  padding: 24px 26px 20px;
+}
+.card-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: .8px;
+  text-transform: uppercase;
+  color: var(--ink);
+  margin-bottom: 3px;
+}
+.card-sub {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 18px;
+  letter-spacing: .3px;
+}
+.chart-wrap { position: relative; }
+
+/* ─── HEATMAP ─── */
+#heatmapCanvas {
+  width: 100%;
+  border-radius: 6px;
+}
+.heatmap-legend {
+  display: flex; justify-content: flex-end; align-items: center;
+  gap: 8px; margin-top: 10px; font-size: 11px; color: var(--muted);
+}
+.legend-gradient {
+  width: 120px; height: 10px;
+  border-radius: 4px;
+  background: linear-gradient(to right, #fef3c7, #f97316, #7f1d1d);
+}
+
+/* ─── INSIGHT BOX ─── */
+.insight {
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  border-left: 3px solid #f97316;
+  border-radius: var(--rad);
+  padding: 14px 16px;
+  font-size: 12px;
+  color: var(--ink2);
+  line-height: 1.7;
+  margin-top: 16px;
+}
+.insight strong { color: var(--ink); }
+
+/* ─── SEVERITY DONUT LABELS ─── */
+.sev-list { margin-top: 16px; }
+.sev-row {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 10px;
+}
+.sev-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%; flex-shrink: 0;
+}
+.sev-name { font-size: 12px; flex: 1; color: var(--ink2); }
+.sev-val  { font-family: 'Barlow Condensed',sans-serif; font-size: 14px; font-weight: 600; color: var(--ink); }
+.sev-bar  { flex: 2; height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.sev-fill { height: 100%; border-radius: 3px; }
+
+/* ─── CAUSE TABLE ─── */
+.cause-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.cause-table th {
+  text-align: left; padding: 8px 10px;
+  border-bottom: 2px solid var(--border);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+  color: var(--muted); font-weight: 400;
+}
+.cause-table td { padding: 10px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.cause-table tr:last-child td { border-bottom: none; }
+.cause-table tr:hover td { background: var(--surface2); }
+.rank-num {
+  font-family: 'Bebas Neue', sans-serif; font-size: 18px;
+  color: var(--border); width: 28px;
+}
+.cause-name { font-size: 12px; color: var(--ink); font-weight: 400; }
+.mini-bar-bg { height: 5px; background: var(--border); border-radius: 3px; margin-top: 4px; overflow: hidden; }
+.mini-bar-fill { height: 100%; border-radius: 3px; background: #f97316; }
+.fatal-badge {
+  background: #fee2e2; color: #991b1b;
+  border-radius: 4px; padding: 2px 6px;
+  font-size: 10px; font-family: 'Barlow Condensed',sans-serif;
+  letter-spacing: .5px;
+}
+
+/* ─── RISK MATRIX ─── */
+.risk-matrix { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; margin-top: 8px; }
+.risk-cell {
+  border-radius: 6px;
+  padding: 12px 10px;
+  text-align: center;
+  cursor: default;
+}
+.risk-cell-label { font-size: 10px; letter-spacing: .5px; color: rgba(0,0,0,.55); margin-bottom: 4px; }
+.risk-cell-val { font-family: 'Bebas Neue', sans-serif; font-size: 22px; line-height: 1; }
+.risk-cell-sub { font-size: 9px; color: rgba(0,0,0,.45); margin-top: 2px; }
+
+/* ─── TIME PERIOD CARDS ─── */
+.time-cards { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-top: 6px; }
+.time-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--rad);
+  padding: 16px;
+  position: relative;
+  overflow: hidden;
+}
+.time-card::after {
+  content: attr(data-icon);
+  position: absolute; right: 12px; top: 10px;
+  font-size: 24px; opacity: .15;
+}
+.time-label { font-family: 'Barlow Condensed',sans-serif; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
+.time-val   { font-family: 'Bebas Neue',sans-serif; font-size: 30px; color: var(--ink); line-height: 1.1; margin-top: 4px; }
+.time-sub   { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.time-bar   { height: 3px; background: var(--border); border-radius: 2px; margin-top: 10px; overflow: hidden; }
+.time-bar-fill { height: 100%; border-radius: 2px; background: #f97316; }
+
+/* footer */
+footer {
+  text-align: center; padding: 20px;
+  font-size: 11px; color: var(--muted);
+  border-top: 1px solid var(--border);
+  letter-spacing: 1px;
+  font-family: 'Barlow Condensed', sans-serif;
+  text-transform: uppercase;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div>
+      <div class="header-tag">Urban Safety Intelligence · Traffic Data Analysis</div>
+      <h1>TRAFFIC<br><em>ACCIDENT</em><br>ANALYSIS</h1>
+      <p class="header-sub">Patterns in road conditions · weather · time of day · contributing factors</p>
+    </div>
+    <div class="header-stats">
+      <div>
+        <div class="hstat-val">209,306</div>
+        <div class="hstat-label">Total Accidents</div>
+      </div>
+      <div style="margin-top:18px">
+        <div class="hstat-val" style="color:#94a3b8">80,105</div>
+        <div class="hstat-label">Total Injuries</div>
+      </div>
+      <div style="margin-top:18px">
+        <div class="hstat-val" style="color:#ef4444">389</div>
+        <div class="hstat-label">Fatalities</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tabs-inner">
+    <div class="tab active" onclick="switchTab('time')">⏱ Time Patterns</div>
+    <div class="tab" onclick="switchTab('conditions')">🌧 Road & Weather</div>
+    <div class="tab" onclick="switchTab('causes')">⚠️ Causes & Types</div>
+    <div class="tab" onclick="switchTab('severity')">🏥 Severity</div>
+  </div>
+</div>
+
+<main>
+
+<!-- ══════════ TAB 1: TIME PATTERNS ══════════ -->
+<div class="panel active" id="panel-time">
+
+  <div class="sec-label">Temporal Overview</div>
+  <div class="time-cards">
+    <div class="time-card" data-icon="🌙">
+      <div class="time-label">Deadliest Period</div>
+      <div class="time-val">Night<br>12–5 AM</div>
+      <div class="time-sub">106 fatalities · 18,583 crashes</div>
+      <div class="time-bar"><div class="time-bar-fill" style="width:100%;background:#ef4444"></div></div>
+    </div>
+    <div class="time-card" data-icon="🚗">
+      <div class="time-label">Peak Crash Volume</div>
+      <div class="time-val">5–6 PM<br>Rush Hour</div>
+      <div class="time-sub">16,097 crashes at hour 17</div>
+      <div class="time-bar"><div class="time-bar-fill" style="width:100%;background:#f97316"></div></div>
+    </div>
+    <div class="time-card" data-icon="📅">
+      <div class="time-label">Busiest Day</div>
+      <div class="time-val">Friday</div>
+      <div class="time-sub">34,458 crashes total</div>
+      <div class="time-bar"><div class="time-bar-fill" style="width:87%;background:#d97706"></div></div>
+    </div>
+    <div class="time-card" data-icon="☀️">
+      <div class="time-label">Safest Hour</div>
+      <div class="time-val">4 AM</div>
+      <div class="time-sub">2,104 crashes · lowest volume</div>
+      <div class="time-bar"><div class="time-bar-fill" style="width:13%;background:#0f766e"></div></div>
+    </div>
+    <div class="time-card" data-icon="📆">
+      <div class="time-label">Peak Month</div>
+      <div class="time-val">October</div>
+      <div class="time-sub">20,089 crashes</div>
+      <div class="time-bar"><div class="time-bar-fill" style="width:82%;background:#1d4ed8"></div></div>
+    </div>
+    <div class="time-card" data-icon="🏖">
+      <div class="time-label">Lowest Month</div>
+      <div class="time-val">February</div>
+      <div class="time-sub">14,621 crashes</div>
+      <div class="time-bar"><div class="time-bar-fill" style="width:47%;background:#0f766e"></div></div>
+    </div>
+  </div>
+
+  <div class="sec-label">Hourly & Daily Distribution</div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Crashes by Hour of Day</div>
+      <div class="card-sub">All 209,306 accidents — dual peaks at AM & PM rush hours</div>
+      <div class="chart-wrap" style="height:260px"><canvas id="hourlyChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Crashes vs Fatalities by Hour</div>
+      <div class="card-sub">Night hours (10pm–2am) have disproportionately high fatality rates</div>
+      <div class="chart-wrap" style="height:260px"><canvas id="fatalHourChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="sec-label">Day × Hour Accident Heatmap</div>
+  <div class="card">
+    <div class="card-title">Accident Frequency Heatmap — Day of Week vs Hour</div>
+    <div class="card-sub">Weekday afternoons and Friday evenings are the highest-risk windows</div>
+    <canvas id="heatmapCanvas" height="220"></canvas>
+    <div class="heatmap-legend">
+      <span>Low</span>
+      <div class="legend-gradient"></div>
+      <span>High</span>
+    </div>
+  </div>
+
+  <div class="sec-label">Monthly & Weekly Seasonality</div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Monthly Crash Volume</div>
+      <div class="card-sub">Crashes ramp up through autumn — Oct is the peak month</div>
+      <div class="chart-wrap" style="height:240px"><canvas id="monthlyChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Crashes by Day of Week</div>
+      <div class="card-sub">Friday leads; Sunday has fewest crashes but higher severity rate</div>
+      <div class="chart-wrap" style="height:240px"><canvas id="dailyChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="insight">
+    <strong>Key Time Insights:</strong> The evening rush (5–7 PM) accounts for the largest single volume of crashes, but the <strong>night window (12–5 AM)</strong> has the highest fatality-per-crash rate — 106 deaths from 18,583 crashes (5.7 per 1,000). Morning rush crashes are relatively mild in severity, likely due to lower speeds in congestion. <strong>Friday is 37% busier than Sunday</strong>, and October's high volume likely reflects wet autumn road conditions combined with darker evenings.
+  </div>
+</div>
+
+<!-- ══════════ TAB 2: ROAD & WEATHER ══════════ -->
+<div class="panel" id="panel-conditions">
+
+  <div class="sec-label">Weather Conditions</div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Crash Volume by Weather</div>
+      <div class="card-sub">78.7% of crashes happen in clear weather — but fog/rain amplify injury risk</div>
+      <div class="chart-wrap" style="height:260px"><canvas id="weatherCountChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Average Injuries per Crash by Weather</div>
+      <div class="card-sub">Freezing rain & fog produce highest injury rates per incident</div>
+      <div class="chart-wrap" style="height:260px"><canvas id="weatherInjuryChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="sec-label">Road Surface Conditions</div>
+  <div class="grid-32">
+    <div class="card">
+      <div class="card-title">Road Surface vs Crash Volume & Severity</div>
+      <div class="card-sub">Wet roads carry higher avg injury rate than dry; ice crashes are fewer but deadlier</div>
+      <div class="chart-wrap" style="height:280px"><canvas id="surfaceChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Surface Risk Matrix</div>
+      <div class="card-sub">Fatalities per 1,000 crashes by surface type</div>
+      <div class="risk-matrix" id="riskMatrix"></div>
+    </div>
+  </div>
+
+  <div class="sec-label">Lighting Conditions</div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Crashes by Lighting Condition</div>
+      <div class="card-sub">Volume vs average injury rate — darkness amplifies severity</div>
+      <div class="chart-wrap" style="height:260px"><canvas id="lightingChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Fatalities by Lighting</div>
+      <div class="card-sub">Darkness (lighted road) accounts for nearly half of all fatal crashes</div>
+      <div class="chart-wrap" style="height:260px"><canvas id="lightFatalChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="insight">
+    <strong>Key Conditions Insights:</strong> While clear weather dominates volume (78.7%), <strong>fog/smoke produces 44.4% more injuries per crash</strong> than clear conditions. Wet roads show a 4.5% higher injury rate than dry. Critically, <strong>darkness (even with street lighting) accounts for 48% of all fatalities</strong> despite only 25% of crashes — confirming night driving as the highest-severity risk factor. Ice has a 3.1 per 1,000 fatality rate vs 2.0 on dry roads.
+  </div>
+</div>
+
+<!-- ══════════ TAB 3: CAUSES & TYPES ══════════ -->
+<div class="panel" id="panel-causes">
+
+  <div class="sec-label">Primary Contributing Causes</div>
+  <div class="grid-23">
+    <div class="card">
+      <div class="card-title">Top 10 Causes Ranked</div>
+      <div class="card-sub">by crash count · fatalities shown in red</div>
+      <table class="cause-table" id="causeTable"></table>
+    </div>
+    <div class="card">
+      <div class="card-title">Cause Distribution</div>
+      <div class="card-sub">Share of all 209,306 crashes</div>
+      <div class="chart-wrap" style="height:320px"><canvas id="causeChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="sec-label">Crash Types</div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Crash Type Volume & Fatalities</div>
+      <div class="card-sub">Turning & angle crashes dominate; head-on crashes most fatal</div>
+      <div class="chart-wrap" style="height:280px"><canvas id="crashTypeChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Average Injuries per Crash Type</div>
+      <div class="card-sub">Pedestrian & head-on crashes generate most injuries per incident</div>
+      <div class="chart-wrap" style="height:280px"><canvas id="crashInjuryChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="insight">
+    <strong>Key Cause Insights:</strong> <strong>Failing to yield right-of-way</strong> is the #1 identifiable cause (42,914 crashes, 67 fatalities), followed by following too closely. <strong>Disregarding traffic signals</strong> has a disproportionately high fatality rate: 80 deaths from 14,591 crashes (5.5 per 1,000). Head-on collisions, though rare (1,790), have the highest avg injury rate. Pedestrian crashes produce 0.8 injuries per incident on average — the highest of all crash types.
+  </div>
+</div>
+
+<!-- ══════════ TAB 4: SEVERITY ══════════ -->
+<div class="panel" id="panel-severity">
+
+  <div class="sec-label">Injury Severity Overview</div>
+  <div class="kpi-row">
+    <div class="kpi red">
+      <div class="kpi-label">Fatal Crashes</div>
+      <div class="kpi-value">351</div>
+      <div class="kpi-sub">0.17% of all crashes</div>
+    </div>
+    <div class="kpi amber">
+      <div class="kpi-label">Incapacitating Injuries</div>
+      <div class="kpi-value">6,564</div>
+      <div class="kpi-sub">3.14% of all crashes</div>
+    </div>
+    <div class="kpi blue">
+      <div class="kpi-label">Non-Incapacitating</div>
+      <div class="kpi-value">31,527</div>
+      <div class="kpi-sub">15.06% of all crashes</div>
+    </div>
+    <div class="kpi teal">
+      <div class="kpi-label">No Injury</div>
+      <div class="kpi-value">154,789</div>
+      <div class="kpi-sub">73.96% of all crashes</div>
+    </div>
+    <div class="kpi night">
+      <div class="kpi-label">Total Fatalities</div>
+      <div class="kpi-value">389</div>
+      <div class="kpi-sub">from 351 fatal crashes</div>
+    </div>
+  </div>
+
+  <div class="sec-label">Severity Breakdown</div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Injury Severity Distribution</div>
+      <div class="card-sub">Most crashes result in no injury — but the tail matters</div>
+      <div class="chart-wrap" style="height:280px"><canvas id="severityDonut"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Severity by Category</div>
+      <div class="card-sub">Breakdown with proportional bars</div>
+      <div class="sev-list" id="severityList"></div>
+    </div>
+  </div>
+
+  <div class="sec-label">Time-of-Day Severity Profile</div>
+  <div class="card">
+    <div class="card-title">Crash Count vs Fatality Rate by Time Period</div>
+    <div class="card-sub">Volume peaks in afternoon rush; fatality rate peaks at night</div>
+    <div class="chart-wrap" style="height:300px"><canvas id="timeSeverityChart"></canvas></div>
+  </div>
+
+  <div class="sec-label">Damage Severity</div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Property Damage Categories</div>
+      <div class="card-sub">147,313 crashes caused over $1,500 in damage</div>
+      <div class="chart-wrap" style="height:240px"><canvas id="damageChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Severity Insight Matrix</div>
+      <div class="card-sub">Fatalities per 1,000 crashes by time period</div>
+      <div class="risk-matrix" id="timeFatalMatrix" style="grid-template-columns:repeat(3,1fr)"></div>
+    </div>
+  </div>
+
+  <div class="insight">
+    <strong>Key Severity Insights:</strong> Though 74% of crashes result in no injury, the <strong>26% that do produce 80,105 injuries and 389 fatalities</strong>. Night-time crashes (12–5 AM) are the most lethal with a 5.7 fatality-per-1,000 rate, nearly <strong>4× higher than morning rush hours</strong>. Disregarding signals and failing to yield are responsible for 147 fatalities combined. Property damage exceeding $1,500 occurs in 70.4% of crashes, reflecting modern vehicle repair costs.
+  </div>
+</div>
+
+</main>
+
+<footer>Traffic Accident Analysis · 209,306 Records · Chicago Open Data</footer>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────
+const D = {
+  hourly: [
+    {hour:0,count:4487,injuries:2411,fatalities:10},{hour:1,count:3729,injuries:1992,fatalities:27},
+    {hour:2,count:3080,injuries:1784,fatalities:24},{hour:3,count:2364,injuries:1270,fatalities:14},
+    {hour:4,count:2104,injuries:1012,fatalities:13},{hour:5,count:2819,injuries:1215,fatalities:18},
+    {hour:6,count:4772,injuries:1898,fatalities:4}, {hour:7,count:9405,injuries:3395,fatalities:7},
+    {hour:8,count:11381,injuries:3976,fatalities:8},{hour:9,count:9300,injuries:3350,fatalities:8},
+    {hour:10,count:8990,injuries:3201,fatalities:7},{hour:11,count:10052,injuries:3647,fatalities:19},
+    {hour:12,count:11726,injuries:4060,fatalities:17},{hour:13,count:11949,injuries:4137,fatalities:11},
+    {hour:14,count:13349,injuries:4711,fatalities:12},{hour:15,count:15894,injuries:5410,fatalities:19},
+    {hour:16,count:16025,injuries:5543,fatalities:11},{hour:17,count:16097,injuries:5547,fatalities:24},
+    {hour:18,count:13431,injuries:4836,fatalities:20},{hour:19,count:9683,injuries:3896,fatalities:20},
+    {hour:20,count:8219,injuries:3482,fatalities:19},{hour:21,count:7472,injuries:3356,fatalities:29},
+    {hour:22,count:7035,injuries:3221,fatalities:21},{hour:23,count:5943,injuries:2755,fatalities:27}
+  ],
+  daily: [
+    {day:'Sun',count:25246},{day:'Mon',count:27938},{day:'Tue',count:30074},
+    {day:'Wed',count:30093},{day:'Thu',count:30787},{day:'Fri',count:34458},{day:'Sat',count:30710}
+  ],
+  monthly: [
+    {month:1,count:16606},{month:2,count:14621},{month:3,count:15265},{month:4,count:15096},
+    {month:5,count:17432},{month:6,count:17851},{month:7,count:17834},{month:8,count:18350},
+    {month:9,count:19018},{month:10,count:20089},{month:11,count:18328},{month:12,count:18816}
+  ],
+  weather: [
+    {condition:'CLEAR',count:164700,avg_injuries:.390,fatalities:323},
+    {condition:'RAIN',count:21703,avg_injuries:.412,fatalities:41},
+    {condition:'CLOUDY/OVERCAST',count:7533,avg_injuries:.369,fatalities:13},
+    {condition:'SNOW',count:6871,avg_injuries:.309,fatalities:3},
+    {condition:'UNKNOWN',count:6534,avg_injuries:.166,fatalities:6},
+    {condition:'OTHER',count:627,avg_injuries:.483,fatalities:0},
+    {condition:'FREEZING RAIN',count:510,avg_injuries:.461,fatalities:1},
+    {condition:'FOG/SMOKE/HAZE',count:360,avg_injuries:.444,fatalities:1}
+  ],
+  surface: [
+    {surface:'DRY',count:155905,avg_injuries:.396,fatalities:316},
+    {surface:'WET',count:32908,avg_injuries:.413,fatalities:55},
+    {surface:'UNKNOWN',count:12509,avg_injuries:.206,fatalities:9},
+    {surface:'SNOW/SLUSH',count:6203,avg_injuries:.276,fatalities:4},
+    {surface:'ICE',count:1303,avg_injuries:.259,fatalities:4},
+    {surface:'OTHER',count:438,avg_injuries:.450,fatalities:1},
+    {surface:'SAND/MUD',count:40,avg_injuries:.350,fatalities:0}
+  ],
+  lighting: [
+    {condition:'DAYLIGHT',count:134109,avg_injuries:.359,fatalities:154},
+    {condition:'DARKNESS, LIT ROAD',count:53378,avg_injuries:.457,fatalities:187},
+    {condition:'DARKNESS',count:7436,avg_injuries:.405,fatalities:29},
+    {condition:'DUSK',count:6323,avg_injuries:.372,fatalities:13},
+    {condition:'UNKNOWN',count:4336,avg_injuries:.156,fatalities:1},
+    {condition:'DAWN',count:3724,avg_injuries:.388,fatalities:5}
+  ],
+  causes: [
+    {cause:'UNABLE TO DETERMINE',count:58316,injuries:18390,fatalities:97},
+    {cause:'FAILING TO YIELD RIGHT-OF-WAY',count:42914,injuries:21094,fatalities:67},
+    {cause:'FOLLOWING TOO CLOSELY',count:19084,injuries:3759,fatalities:1},
+    {cause:'DISREGARDING TRAFFIC SIGNALS',count:14591,injuries:10924,fatalities:80},
+    {cause:'IMPROPER TURNING/NO SIGNAL',count:12643,injuries:3380,fatalities:7},
+    {cause:'FAILING TO REDUCE SPEED',count:10676,injuries:5191,fatalities:32},
+    {cause:'IMPROPER OVERTAKING/PASSING',count:8302,injuries:1283,fatalities:8},
+    {cause:'DISREGARDING STOP SIGN',count:6749,injuries:3725,fatalities:12},
+    {cause:'IMPROPER LANE USAGE',count:6462,injuries:890,fatalities:0},
+    {cause:'NOT APPLICABLE',count:5241,injuries:1683,fatalities:10}
+  ],
+  crashTypes: [
+    {type:'TURNING',count:64157,avg_injuries:.265,fatalities:22},
+    {type:'ANGLE',count:52250,avg_injuries:.484,fatalities:87},
+    {type:'REAR END',count:42018,avg_injuries:.220,fatalities:5},
+    {type:'SIDESWIPE SAME DIR',count:20116,avg_injuries:.118,fatalities:3},
+    {type:'PEDESTRIAN',count:8996,avg_injuries:.798,fatalities:76},
+    {type:'PEDALCYCLIST',count:5337,avg_injuries:.487,fatalities:5},
+    {type:'PARKED VEHICLE',count:4893,avg_injuries:.110,fatalities:1},
+    {type:'FIXED OBJECT',count:4742,avg_injuries:.451,fatalities:44},
+    {type:'SIDESWIPE OPP DIR',count:1839,avg_injuries:.327,fatalities:8},
+    {type:'HEAD ON',count:1790,avg_injuries:.601,fatalities:39}
+  ],
+  severity: {
+    'NO INDICATION':154789,'NONINCAPACITATING':31527,
+    'REPORTED NOT EVIDENT':16075,'INCAPACITATING':6564,'FATAL':351
+  },
+  timeBuckets: [
+    {label:'Night\n(12–5am)',count:18583,injuries:9684,fatalities:106},
+    {label:'Morning Rush\n(6–9am)',count:34858,injuries:12619,fatalities:27},
+    {label:'Midday\n(10am–12pm)',count:30768,injuries:10908,fatalities:43},
+    {label:'Afternoon\n(1–4pm)',count:57217,injuries:19801,fatalities:53},
+    {label:'Evening Rush\n(5–7pm)',count:39211,injuries:14279,fatalities:64},
+    {label:'Evening\n(8–11pm)',count:28669,injuries:12814,fatalities:96}
+  ],
+  dowHour: [[189,113,74,57,57,76,143,339,380,304,280,323,350,360,401,500,538,501,433,333,277,228,212,164],[199,147,101,72,57,65,171,425,481,381,342,369,397,402,465,566,579,590,498,374,310,272,228,186],[247,163,108,80,72,84,188,481,537,430,392,413,432,450,511,607,614,631,533,411,349,312,275,223],[240,160,101,77,68,89,196,478,541,430,396,418,425,448,511,609,620,629,531,408,347,308,277,235],[241,167,107,77,67,87,210,501,561,455,415,437,449,470,530,624,626,648,547,421,352,317,280,228],[305,229,170,130,101,110,228,532,573,481,448,483,499,516,590,677,672,695,599,483,420,376,340,302],[260,231,186,147,118,113,175,349,403,346,326,361,393,400,447,537,546,556,466,355,317,280,283,266]]
+};
+
+// ── HELPERS ──────────────────────────────────────────────────────────
+Chart.defaults.font.family = "'Barlow', sans-serif";
+Chart.defaults.font.size   = 11;
+Chart.defaults.color       = '#9c8e82';
+
+const C = {
+  red:'#c0392b', amber:'#d97706', teal:'#0f766e',
+  blue:'#1d4ed8', night:'#1e293b', orange:'#f97316',
+  light:'#e2d9cc'
+};
+
+function hBar(vals, labels, colors, container, title='') {
+  return new Chart(container, {
+    type:'bar',
+    data:{ labels, datasets:[{data:vals,backgroundColor:colors,borderRadius:3,borderSkipped:false}] },
+    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false},title:{display:!!title,text:title,color:'#1a1410',font:{size:12}}},
+      scales:{ x:{grid:{color:'#f0ebe3'},ticks:{color:'#9c8e82'}}, y:{grid:{display:false},ticks:{color:'#4a3f35'}} }
+    }
+  });
+}
+
+function vBar(vals, labels, color, container, yLabel='') {
+  return new Chart(container, {
+    type:'bar',
+    data:{ labels, datasets:[{data:vals,backgroundColor:color,borderRadius:3,borderSkipped:false}] },
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{ x:{grid:{display:false},ticks:{color:'#9c8e82'}},
+               y:{grid:{color:'#f0ebe3'},ticks:{color:'#9c8e82'},title:{display:!!yLabel,text:yLabel}} }
+    }
+  });
+}
+
+// ── TAB SWITCH ────────────────────────────────────────────────────────
+function switchTab(id) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('panel-'+id).classList.add('active');
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// TAB 1 — TIME
+// ══════════════════════════════════════════════════════════════════════
+
+// Hourly crashes
+new Chart(document.getElementById('hourlyChart'), {
+  type:'bar',
+  data:{
+    labels: D.hourly.map(h => h.hour+'h'),
+    datasets:[{
+      label:'Crashes',
+      data: D.hourly.map(h=>h.count),
+      backgroundColor: D.hourly.map(h =>
+        h.hour >= 15 && h.hour <= 19 ? '#f97316cc' :
+        h.hour >= 0 && h.hour <= 4   ? '#c0392baa' : '#1d4ed866'
+      ),
+      borderRadius:2
+    }]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{
+      x:{grid:{display:false},ticks:{font:{size:9}}},
+      y:{grid:{color:'#f0ebe3'},ticks:{callback:v=>v.toLocaleString()}}
+    }
+  }
+});
+
+// Fatal hour chart — dual axis
+new Chart(document.getElementById('fatalHourChart'), {
+  type:'bar',
+  data:{
+    labels: D.hourly.map(h=>h.hour+'h'),
+    datasets:[
+      {type:'bar', label:'Crashes', data:D.hourly.map(h=>h.count), backgroundColor:'#e2d9ccaa', borderRadius:2, yAxisID:'y'},
+      {type:'line', label:'Fatal Rate (per 1k)', data:D.hourly.map(h=>h.count>0?+(h.fatalities/h.count*1000).toFixed(2):0),
+       borderColor:'#c0392b', backgroundColor:'rgba(192,57,43,.1)', fill:true,
+       tension:.4, pointRadius:2, borderWidth:2, yAxisID:'y1'}
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    scales:{
+      x:{grid:{display:false},ticks:{font:{size:9}}},
+      y:{grid:{color:'#f0ebe3'},position:'left',title:{display:true,text:'Crashes'}},
+      y1:{grid:{display:false},position:'right',title:{display:true,text:'Fatal/1k'},ticks:{color:'#c0392b'}}
+    },
+    plugins:{legend:{labels:{boxWidth:10,font:{size:10}}}}
+  }
+});
+
+// Heatmap canvas
+(function drawHeatmap() {
+  const canvas = document.getElementById('heatmapCanvas');
+  const ctx = canvas.getContext('2d');
+  const rows = D.dowHour.length, cols = D.dowHour[0].length;
+  const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const cellW = 38, cellH = 28, padL = 40, padT = 26, padB = 20, padR = 10;
+  canvas.width  = padL + cols*cellW + padR;
+  canvas.height = padT + rows*cellH + padB;
+
+  const flat = D.dowHour.flat();
+  const maxV = Math.max(...flat), minV = Math.min(...flat);
+
+  function heat(v) {
+    const t = (v-minV)/(maxV-minV);
+    if(t < .5) {
+      const r = Math.round(254 + (249-254)*t*2),
+            g = Math.round(243 + (115-243)*t*2),
+            b = Math.round(199 + (22-199)*t*2);
+      return `rgb(${r},${g},${b})`;
+    } else {
+      const u = (t-.5)*2;
+      const r = Math.round(249 + (127-249)*u),
+            g = Math.round(115 + (29-115)*u),
+            b = Math.round(22 + (29-22)*u);
+      return `rgb(${r},${g},${b})`;
+    }
+  }
+
+  // hour labels
+  ctx.fillStyle = '#9c8e82'; ctx.font = '9px Barlow,sans-serif'; ctx.textAlign='center';
+  for(let c=0;c<cols;c+=3) {
+    ctx.fillText(c+'h', padL+c*cellW+cellW/2, padT-8);
+  }
+  // day labels
+  ctx.textAlign='right'; ctx.font='11px Barlow Condensed,sans-serif';
+  for(let r=0;r<rows;r++) {
+    ctx.fillStyle = r===5 ? '#f97316' : '#4a3f35';
+    ctx.fillText(days[r], padL-5, padT+r*cellH+cellH/2+4);
+  }
+  // cells
+  for(let r=0;r<rows;r++) {
+    for(let c=0;c<cols;c++) {
+      const v = D.dowHour[r][c];
+      ctx.fillStyle = heat(v);
+      const x = padL+c*cellW, y = padT+r*cellH;
+      ctx.beginPath();
+      ctx.roundRect(x+1,y+1,cellW-2,cellH-2,3);
+      ctx.fill();
+    }
+  }
+})();
+
+// Monthly
+new Chart(document.getElementById('monthlyChart'), {
+  type:'bar',
+  data:{
+    labels:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+    datasets:[{
+      data:D.monthly.map(m=>m.count),
+      backgroundColor:D.monthly.map(m=>m.month===10?'#f97316cc':m.month<=2?'#1d4ed866':'#0f766e88'),
+      borderRadius:4
+    }]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{x:{grid:{display:false}},y:{grid:{color:'#f0ebe3'},ticks:{callback:v=>v.toLocaleString()}}}
+  }
+});
+
+// Daily
+new Chart(document.getElementById('dailyChart'), {
+  type:'bar',
+  data:{
+    labels:D.daily.map(d=>d.day),
+    datasets:[{
+      data:D.daily.map(d=>d.count),
+      backgroundColor:D.daily.map(d=>d.day==='Fri'?'#f97316cc':d.day==='Sun'?'#1d4ed866':'#d9780088'),
+      borderRadius:4
+    }]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{x:{grid:{display:false}},y:{grid:{color:'#f0ebe3'},ticks:{callback:v=>v.toLocaleString()}}}
+  }
+});
+
+// ══════════════════════════════════════════════════════════════════════
+// TAB 2 — CONDITIONS
+// ══════════════════════════════════════════════════════════════════════
+
+// Weather count
+hBar(
+  D.weather.map(w=>w.count),
+  D.weather.map(w=>w.condition),
+  D.weather.map(w=>w.condition==='CLEAR'?'#1d4ed888':w.condition==='RAIN'?'#0f766eaa':'#d9780088'),
+  document.getElementById('weatherCountChart')
+);
+
+// Weather injury rate
+hBar(
+  D.weather.map(w=>+(w.avg_injuries*100).toFixed(1)),
+  D.weather.map(w=>w.condition),
+  D.weather.map(w=>{
+    const r = w.avg_injuries;
+    if(r > 0.45) return '#c0392bcc';
+    if(r > 0.35) return '#f97316cc';
+    return '#1d4ed866';
+  }),
+  document.getElementById('weatherInjuryChart')
+);
+
+// Surface chart (grouped)
+new Chart(document.getElementById('surfaceChart'), {
+  type:'bar',
+  data:{
+    labels: D.surface.map(s=>s.surface),
+    datasets:[
+      {label:'Crash Count', data:D.surface.map(s=>s.count),
+       backgroundColor:'#1d4ed866', borderRadius:3, yAxisID:'y'},
+      {label:'Avg Injuries×100', data:D.surface.map(s=>+(s.avg_injuries*100).toFixed(1)),
+       backgroundColor:'#f97316cc', borderRadius:3, yAxisID:'y1'}
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{boxWidth:10,font:{size:10}}}},
+    scales:{
+      x:{grid:{display:false},ticks:{font:{size:10}}},
+      y:{grid:{color:'#f0ebe3'},title:{display:true,text:'Crash Count'}},
+      y1:{grid:{display:false},position:'right',title:{display:true,text:'Avg Injuries ×100'}}
+    }
+  }
+});
+
+// Risk matrix
+const riskData = [
+  {label:'DRY',val:(316/155905*1000).toFixed(2),bg:'#dcfce7',color:'#166534'},
+  {label:'WET',val:(55/32908*1000).toFixed(2),bg:'#fef9c3',color:'#854d0e'},
+  {label:'ICE',val:(4/1303*1000).toFixed(2),bg:'#fee2e2',color:'#991b1b'},
+  {label:'SNOW/SLUSH',val:(4/6203*1000).toFixed(2),bg:'#e0f2fe',color:'#075985'},
+  {label:'OTHER',val:(1/438*1000).toFixed(2),bg:'#f3e8ff',color:'#6b21a8'},
+  {label:'SAND/MUD',val:'0.00',bg:'#fef3c7',color:'#92400e'},
+];
+const rm = document.getElementById('riskMatrix');
+riskData.forEach(r=>{
+  rm.innerHTML += `<div class="risk-cell" style="background:${r.bg}">
+    <div class="risk-cell-label" style="color:${r.color}">${r.label}</div>
+    <div class="risk-cell-val" style="color:${r.color}">${r.val}</div>
+    <div class="risk-cell-sub">deaths/1k</div>
+  </div>`;
+});
+
+// Lighting chart
+new Chart(document.getElementById('lightingChart'), {
+  type:'bar',
+  data:{
+    labels: D.lighting.map(l=>l.condition),
+    datasets:[
+      {label:'Crashes', data:D.lighting.map(l=>l.count), backgroundColor:'#1d4ed866', borderRadius:3, yAxisID:'y'},
+      {label:'Avg Injuries×100', data:D.lighting.map(l=>+(l.avg_injuries*100).toFixed(1)),
+       backgroundColor:'#f97316cc', borderRadius:3, yAxisID:'y1'}
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{boxWidth:10,font:{size:10}}}},
+    scales:{
+      x:{grid:{display:false},ticks:{font:{size:9},maxRotation:30}},
+      y:{grid:{color:'#f0ebe3'}},
+      y1:{grid:{display:false},position:'right'}
+    }
+  }
+});
+
+// Lighting fatal donut
+new Chart(document.getElementById('lightFatalChart'), {
+  type:'doughnut',
+  data:{
+    labels: D.lighting.map(l=>l.condition),
+    datasets:[{
+      data: D.lighting.map(l=>l.fatalities),
+      backgroundColor:['#fef3c7','#c0392b','#7f1d1d','#f97316','#e2d9cc','#0f766e'],
+      borderWidth:2, borderColor:'#fff'
+    }]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    cutout:'55%',
+    plugins:{
+      legend:{position:'right',labels:{boxWidth:10,font:{size:10}}},
+      tooltip:{callbacks:{label:ctx=>`${ctx.label}: ${ctx.raw} fatalities`}}
+    }
+  }
+});
+
+// ══════════════════════════════════════════════════════════════════════
+// TAB 3 — CAUSES
+// ══════════════════════════════════════════════════════════════════════
+
+// Cause table
+const maxCount = Math.max(...D.causes.map(c=>c.count));
+const tbl = document.getElementById('causeTable');
+tbl.innerHTML = `<thead><tr><th>#</th><th>Contributing Cause</th><th>Crashes</th><th>Fatalities</th></tr></thead><tbody>`;
+D.causes.forEach((c,i)=>{
+  const pct = (c.count/maxCount*100).toFixed(0);
+  tbl.innerHTML += `<tr>
+    <td><span class="rank-num">${i+1}</span></td>
+    <td>
+      <div class="cause-name">${c.cause}</div>
+      <div class="mini-bar-bg"><div class="mini-bar-fill" style="width:${pct}%"></div></div>
+    </td>
+    <td style="font-weight:600;font-size:13px">${c.count.toLocaleString()}</td>
+    <td>${c.fatalities>0?`<span class="fatal-badge">⚡ ${c.fatalities}</span>`:'—'}</td>
+  </tr>`;
+});
+tbl.innerHTML += `</tbody>`;
+
+// Cause donut
+new Chart(document.getElementById('causeChart'), {
+  type:'doughnut',
+  data:{
+    labels: D.causes.map(c=>c.cause.length>25?c.cause.slice(0,24)+'…':c.cause),
+    datasets:[{
+      data: D.causes.map(c=>c.count),
+      backgroundColor:['#c0392b','#1d4ed8','#0f766e','#d97706','#f97316',
+                       '#7f1d1d','#1e3a8a','#065f46','#92400e','#e2d9cc'],
+      borderWidth:2,borderColor:'#fff'
+    }]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    cutout:'50%',
+    plugins:{legend:{position:'bottom',labels:{boxWidth:8,font:{size:9}}}}
+  }
+});
+
+// Crash type - grouped
+new Chart(document.getElementById('crashTypeChart'), {
+  type:'bar',
+  data:{
+    labels: D.crashTypes.map(t=>t.type),
+    datasets:[
+      {label:'Crash Count',data:D.crashTypes.map(t=>t.count),backgroundColor:'#1d4ed866',borderRadius:3,yAxisID:'y'},
+      {label:'Fatalities',data:D.crashTypes.map(t=>t.fatalities),backgroundColor:'#c0392bcc',borderRadius:3,yAxisID:'y1'}
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{boxWidth:10,font:{size:10}}}},
+    scales:{
+      x:{grid:{display:false},ticks:{font:{size:9},maxRotation:40}},
+      y:{grid:{color:'#f0ebe3'}},
+      y1:{grid:{display:false},position:'right',ticks:{color:'#c0392b'}}
+    }
+  }
+});
+
+// Crash type injuries
+hBar(
+  D.crashTypes.map(t=>+t.avg_injuries.toFixed(3)),
+  D.crashTypes.map(t=>t.type),
+  D.crashTypes.map(t=>t.avg_injuries>0.5?'#c0392bcc':t.avg_injuries>0.3?'#f97316cc':'#1d4ed866'),
+  document.getElementById('crashInjuryChart')
+);
+
+// ══════════════════════════════════════════════════════════════════════
+// TAB 4 — SEVERITY
+// ══════════════════════════════════════════════════════════════════════
+
+// Severity donut
+const sevColors = {'NO INDICATION':'#e2d9cc','NONINCAPACITATING':'#d97706',
+                   'REPORTED NOT EVIDENT':'#1d4ed8','INCAPACITATING':'#f97316','FATAL':'#c0392b'};
+new Chart(document.getElementById('severityDonut'), {
+  type:'doughnut',
+  data:{
+    labels:Object.keys(D.severity),
+    datasets:[{
+      data:Object.values(D.severity),
+      backgroundColor:Object.keys(D.severity).map(k=>sevColors[k]),
+      borderWidth:3,borderColor:'#fff'
+    }]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    cutout:'58%',
+    plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}}
+  }
+});
+
+// Severity list bars
+const sevTotal = Object.values(D.severity).reduce((a,b)=>a+b,0);
+const sl = document.getElementById('severityList');
+Object.entries(D.severity).forEach(([k,v])=>{
+  const pct = (v/sevTotal*100).toFixed(1);
+  sl.innerHTML += `<div class="sev-row">
+    <div class="sev-dot" style="background:${sevColors[k]}"></div>
+    <div class="sev-name">${k}</div>
+    <div class="sev-bar"><div class="sev-fill" style="width:${pct}%;background:${sevColors[k]}"></div></div>
+    <div class="sev-val">${pct}%</div>
+  </div>`;
+});
+
+// Time severity chart
+new Chart(document.getElementById('timeSeverityChart'), {
+  type:'bar',
+  data:{
+    labels: D.timeBuckets.map(t=>t.label.replace('\n',' ')),
+    datasets:[
+      {type:'bar',label:'Crash Count',data:D.timeBuckets.map(t=>t.count),
+       backgroundColor:'#1d4ed855',borderRadius:4,yAxisID:'y'},
+      {type:'line',label:'Fatality Rate (per 1k)',
+       data:D.timeBuckets.map(t=>+(t.fatalities/t.count*1000).toFixed(2)),
+       borderColor:'#c0392b',backgroundColor:'rgba(192,57,43,.08)',fill:true,
+       tension:.4,pointRadius:5,borderWidth:2.5,yAxisID:'y1'}
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{boxWidth:10,font:{size:10}}}},
+    scales:{
+      x:{grid:{display:false}},
+      y:{grid:{color:'#f0ebe3'},title:{display:true,text:'Crash Count'},ticks:{callback:v=>v.toLocaleString()}},
+      y1:{grid:{display:false},position:'right',title:{display:true,text:'Deaths per 1,000'},ticks:{color:'#c0392b'}}
+    }
+  }
+});
+
+// Damage chart
+new Chart(document.getElementById('damageChart'), {
+  type:'pie',
+  data:{
+    labels:['Over $1,500','$501–$1,500','$500 or Less'],
+    datasets:[{
+      data:[147313,41210,20783],
+      backgroundColor:['#c0392b','#f97316','#d97706'],
+      borderWidth:3,borderColor:'#fff'
+    }]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}}
+  }
+});
+
+// Time fatal matrix
+const tfm = document.getElementById('timeFatalMatrix');
+const fatalColors = [
+  {bg:'#fee2e2',col:'#991b1b'},{bg:'#dcfce7',col:'#166534'},
+  {bg:'#fef9c3',col:'#854d0e'},{bg:'#fef9c3',col:'#92400e'},
+  {bg:'#fef3c7',col:'#92400e'},{bg:'#fee2e2',col:'#b91c1c'}
+];
+D.timeBuckets.forEach((t,i)=>{
+  const rate = (t.fatalities/t.count*1000).toFixed(2);
+  const fc = fatalColors[i];
+  tfm.innerHTML += `<div class="risk-cell" style="background:${fc.bg}">
+    <div class="risk-cell-label" style="color:${fc.col}">${t.label.replace('\n','<br>')}</div>
+    <div class="risk-cell-val" style="color:${fc.col}">${rate}</div>
+    <div class="risk-cell-sub">deaths/1k</div>
+  </div>`;
+});
+</script>
+</body>
+</html>
